@@ -234,6 +234,9 @@ footer { margin: var(--sp-5) 0 var(--sp-6); font-size: .85rem; color: var(--mute
 .stats.stats-4 { grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 640px) { .stats.stats-4 { grid-template-columns: repeat(4, 1fr); } }
 .summary.cgpa .grad-note { color: #D3EEEA; }
+.help-card { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface); border: 1px dashed var(--brand); border-radius: var(--r); }
+.help-card p { margin: 6px 0 10px; }
+.help-card .btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -259,14 +262,6 @@ footer { margin: var(--sp-5) 0 var(--sp-6); font-size: .85rem; color: var(--mute
 </header>
 
 <div class="wrap">
-  <div class="notice" role="note">
-    <span class="ic-slot" data-icon="info" aria-hidden="true"></span>
-    <p>
-      <strong>Independent, unofficial estimate.</strong>
-      This site is not made by, or connected with, SUST. Your official result is only what SUST publishes.
-      <a href="#rules">Rules &amp; Method</a>
-    </p>
-  </div>
   <div id="storage-note" class="notice warn" hidden>
     <span class="ic-slot" data-icon="alert" aria-hidden="true"></span>
     <p>
@@ -281,6 +276,14 @@ footer { margin: var(--sp-5) 0 var(--sp-6); font-size: .85rem; color: var(--mute
 
   <!-- ============ PAGE 1: SEMESTER GPA ============ -->
   <section id="tab-calculator" data-panel>
+    <div class="notice" role="note">
+      <span class="ic-slot" data-icon="info" aria-hidden="true"></span>
+      <p>
+        <strong>Independent, unofficial estimate.</strong>
+        This site is not made by, or connected with, SUST. Your official result is only what SUST publishes.
+        <a href="#rules">Rules &amp; Method</a>
+      </p>
+    </div>
     <div id="calc-root"></div>
   </section>
 
@@ -410,7 +413,7 @@ footer { margin: var(--sp-5) 0 var(--sp-6); font-size: .85rem; color: var(--mute
 
 // Put your Google Form link between the quotes (must start with https://).
 // Empty = the page shows "coming soon".
-const CORRECTION_FORM_URL = "";
+const CORRECTION_FORM_URL = "https://forms.gle/xWkFYsCzo7jPz5Zq9";
 
 // Name used to save data inside the browser. Do not change after launch,
 // or students will lose their saved data.
@@ -1799,6 +1802,27 @@ function tierOf(letter) {
 /* ==========================================================
    PART 5 — SEMESTER GPA PAGE
    ========================================================== */
+// Adds a "send us your curriculum" line, only when CORRECTION_FORM_URL is filled in (Part 1).
+function addHelpLine(parent, lead) {
+  if (!/^https:\/\//.test(CORRECTION_FORM_URL)) return;
+  parent.append(h("p", null, lead + " ",
+    h("a", { href: CORRECTION_FORM_URL, target: "_blank", rel: "noopener noreferrer", text: "Send it with this short form" }), "."));
+}
+
+// Box shown under "Other department": asks students to send their curriculum through the form.
+function addHelpCard(parent) {
+  var box = h("div", { class: "help-card" },
+    h("strong", { text: "Is your department missing? Help add it." }),
+    h("p", { text: "Send your department's official curriculum: the list of courses with credits for each semester. After it is checked, it is added for everyone in your department." }),
+    h("p", { class: "muted small", text: "Please do not include your name, registration number or anyone's results." }));
+  if (/^https:\/\//.test(CORRECTION_FORM_URL)) {
+    box.append(h("a", { class: "btn", href: CORRECTION_FORM_URL, target: "_blank", rel: "noopener noreferrer", text: "Send my curriculum" }));
+  } else {
+    box.append(h("p", { class: "muted small", text: "The form link is coming soon." }));
+  }
+  parent.append(box);
+}
+
 function availableCourseList(sem) {
   if (!sem.dept || !COURSE_DATA[sem.dept] || !sem.semNo) return null;
   var list = COURSE_DATA[sem.dept][sem.semNo];
@@ -1952,8 +1976,12 @@ function renderCalculator() {
     var missing = COURSE_PARTIAL[sem.dept] && COURSE_PARTIAL[sem.dept][sem.semNo];
     loaderText.append(h("p", { text: "Courses for this department and semester are added for you. If the list doesn't match your curriculum, add or remove any course." +
       (missing ? " " + missing + " credits of electives are not in the list, so add them by hand." : "") }));
+  } else if (sem.dept === "OTHER") {
+    loaderText.append(h("p", { text: "Ready-made courses are not added for this department yet. Add your courses by hand below. Everything else works the same." }));
+    addHelpCard(loaderText);
   } else if (sem.dept && sem.semNo) {
     loaderText.append(h("p", { text: "Courses not added yet for this department and semester. Add your courses by hand below. Everything else works the same." }));
+    addHelpLine(loaderText, "Have the official curriculum for this one? Send it to us.");
   } else {
     loaderText.append(h("p", { text: "Pick a department and semester and the courses are added for you. You can always add or remove courses by hand." }));
   }
