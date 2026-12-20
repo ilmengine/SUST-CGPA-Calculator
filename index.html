@@ -174,13 +174,27 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brand); }
   background: #fff; border-radius: var(--r-sm); color: var(--bad); cursor: pointer; }
 .icon-btn:hover { background: var(--bad-bg); border-color: var(--bad-line); }
 .empty { padding: var(--sp-5); text-align: center; color: var(--muted); margin: 0; }
-@media (min-width: 760px) {
-  .course-head, .course { grid-template-columns: 110px minmax(150px, 1fr) 78px 190px 170px 44px; grid-template-areas: "code name credit grade result del"; align-items: start; }
+.seg.seg-sm button { min-height: 40px; padding: 6px 12px; font-size: .85rem; }
+.c-grade .seg { margin-bottom: 6px; }
+@media (min-width: 640px) {
+  .course { grid-template-columns: repeat(4, 1fr); grid-template-areas: "code code name name" "credit grade grade grade" "result result result del"; align-items: end; }
+  .c-grade { display: flex; gap: var(--sp-2); align-items: center; }
+  .c-grade .seg { margin: 0; flex: none; }
+  .c-grade > :not(.seg) { flex: 1; min-width: 0; }
+}
+@media (min-width: 1000px) {
+  .course-head, .course { grid-template-columns: 110px minmax(120px, 1fr) 70px 300px 150px 44px; grid-template-areas: "code name credit grade result del"; align-items: start; }
   .course-head { display: grid; gap: 10px; padding: 10px var(--sp-4); font-size: .8rem; font-weight: 600; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); }
   .course { padding: 8px var(--sp-4); }
   .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .res { min-height: 44px; }
   .c-result .msg { margin-top: -6px; }
+  .course .c-grade { align-items: center; min-height: 44px; }
+}
+@media (min-width: 760px) and (max-width: 999px) {
+  .tag { display: none; }
+  .top h1 { white-space: nowrap; }
+  nav button { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 }
 
 /* ---------- results ---------- */
@@ -1555,6 +1569,10 @@ function gradeFromLetter(letter) {
   return null;
 }
 
+// Each course remembers how its result is entered: "letter" or "marks".
+// Older saved data has no such field, so those courses follow the semester setting, exactly as before.
+function courseMode(course, fallback) { return (course.mode === "letter" || course.mode === "marks") ? course.mode : fallback; }
+
 // Works out ONE course.
 // status: "empty" (blank row, ignored) | "incomplete" | "invalid" | "zero-credit" | "ok"
 function evaluateCourse(course, mode) {
@@ -1596,7 +1614,7 @@ function evaluateCourse(course, mode) {
 // Only courses with status "ok" are used. An F is NOT counted (Semester System
 // Ordinance 7.2.3: the course must be repeated). It is only tallied in "failed".
 function calcSemester(sem) {
-  var rows = sem.courses.map(function (c) { return { course: c, result: evaluateCourse(c, sem.mode) }; });
+  var rows = sem.courses.map(function (c) { return { course: c, result: evaluateCourse(c, courseMode(c, sem.mode)) }; });
   var credits = 0, points = 0, counted = 0, filled = 0, problems = 0, zero = 0, failed = 0, hasF = false;
   rows.forEach(function (r) {
     var s = r.result.status;
@@ -1621,7 +1639,7 @@ function findDuplicateCodes(semesters) {
     s.courses.forEach(function (c) {
       var code = String(c.code || "").replace(/\s+/g, "").toUpperCase();
       if (!code) return;
-      var ev = evaluateCourse(c, s.mode);
+      var ev = evaluateCourse(c, courseMode(c, s.mode));
       if (ev.status !== "ok" || ev.letter === "F") return;   // a failed attempt is not a duplicate
       seen[code] = (seen[code] || 0) + 1;
       if (!shown[code]) shown[code] = String(c.code).trim();
@@ -1679,12 +1697,12 @@ var storageOk = true;
 function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
 
 function blankCourse() {
-  return { id: uid(), code: "", name: "", credit: "", marks: "", outOf: "100", letter: "" };
+  return { id: uid(), code: "", name: "", credit: "", marks: "", outOf: "100", letter: "", mode: "letter" };
 }
 function newSemester(name, dept, semNo) {
   var courses = [];
   for (var i = 0; i < 5; i++) courses.push(blankCourse());
-  return { id: uid(), name: name, dept: dept || "", deptOther: "", semNo: semNo || "", mode: "marks", courses: courses };
+  return { id: uid(), name: name, dept: dept || "", deptOther: "", semNo: semNo || "", mode: "letter", courses: courses };
 }
 function defaultState() {
   var s = newSemester("Semester 1", "", "");
@@ -1711,19 +1729,21 @@ function cleanState(raw) {
     var semNo = str(o.semNo, 2);
     var okSem = semNo === "" || SEMESTER_NUMBERS.indexOf(Number(semNo)) !== -1;
     var coursesIn = Array.isArray(o.courses) ? o.courses.slice(0, MAX_COURSES) : [];
+    var semMode = o.mode === "letter" ? "letter" : "marks";   // same rule as before
     return {
       id: uid(),
       name: str(o.name, 60) || "Semester",
       dept: okDept ? dept : "",
       deptOther: str(o.deptOther, 60),
       semNo: okSem ? semNo : "",
-      mode: o.mode === "letter" ? "letter" : "marks",
+      mode: semMode,
       courses: coursesIn.map(function (c) {
         var k = (c && typeof c === "object") ? c : {};
         var letter = str(k.letter, 3);
         return { id: uid(), code: str(k.code, 20), name: str(k.name, 80), credit: str(k.credit, 6),
                  marks: str(k.marks, 7), outOf: str(k.outOf, 7) || "100",
-                 letter: LETTERS.indexOf(letter) !== -1 ? letter : "" };
+                 letter: LETTERS.indexOf(letter) !== -1 ? letter : "",
+                 mode: (k.mode === "letter" || k.mode === "marks") ? k.mode : semMode };
       })
     };
   });
@@ -1900,7 +1920,7 @@ function availableCourseList(sem) {
 function loadCourses(sem, list) {
   sem.courses = list.slice(0, MAX_COURSES).map(function (c) {
     return { id: uid(), code: String(c.code || ""), name: String(c.name || ""),
-             credit: c.credit === undefined ? "" : String(c.credit), marks: "", outOf: "100", letter: "" };
+             credit: c.credit === undefined ? "" : String(c.credit), marks: "", outOf: "100", letter: "", mode: "letter" };
   });
 }
 
@@ -2055,16 +2075,7 @@ function renderCalculator() {
     loaderText.append(h("p", { text: "Pick a department and semester and the courses are added for you. You can always add or remove courses by hand." }));
   }
 
-  /* --- mode toggle and search --- */
-  function segBtn(label, mode) {
-    return h("button", { type: "button", text: label, "aria-pressed": sem.mode === mode ? "true" : "false", onclick: function () {
-      if (sem.mode === mode) return;
-      sem.mode = mode; saveState(); renderCalculator();
-    } });
-  }
-  var modeBox = h("div", { class: "seg", role: "group", "aria-label": "How do you want to enter grades?" },
-    segBtn("Marks", "marks"), segBtn("Letter Grade", "letter"));
-
+  /* --- search --- */
   var searchIn = h("input", { type: "search", placeholder: "Search courses by code or name", autocomplete: "off" });
   searchIn.value = ui.search;
   searchIn.addEventListener("input", function () { ui.search = searchIn.value; renderRows(); });
@@ -2074,7 +2085,7 @@ function renderCalculator() {
     h("span", { class: "c-code", text: "Code" }),
     h("span", { class: "c-name", text: "Course name" }),
     h("span", { class: "c-credit", text: "Credit" }),
-    h("span", { class: "c-grade", text: sem.mode === "marks" ? "Marks / Total" : "Grade" }),
+    h("span", { class: "c-grade", text: "Grade or marks" }),
     h("span", { class: "c-result", text: "Result" }),
     h("span", { class: "c-del" }));
 
@@ -2099,9 +2110,7 @@ function renderCalculator() {
       h("div", { class: "grid two" }, field("Department", deptSel), field("Semester", semSel)),
       otherIn ? h("div", { style: "margin-top:10px" }, field("Department name", otherIn)) : null,
       h("div", { style: "margin-top:12px" }, loaderBox)),
-    h("div", { class: "toolbar" },
-      h("div", null, h("span", { class: "field-label", text: "Enter grades as" }), modeBox),
-      field("Search", searchIn, "grow")),
+    h("div", { class: "toolbar" }, field("Search", searchIn, "grow")),
     h("div", { class: "list-card" }, head, h("div", { id: "rows" })),
     h("p", { id: "row-count", class: "muted small", style: "margin-top:8px" }),
     addBtns,
@@ -2152,11 +2161,12 @@ function buildRow(sem, course) {
     return input;
   }
   var codeIn = bind(h("input", { type: "text", maxlength: "20", placeholder: "Code", autocomplete: "off" }), "code");
-  var nameIn = bind(h("input", { type: "text", maxlength: "80", placeholder: "Course name (optional)", autocomplete: "off" }), "name");
+  var nameIn = bind(h("input", { type: "text", maxlength: "80", placeholder: "Name (optional)", autocomplete: "off" }), "name");
   var creditIn = bind(h("input", { type: "text", inputmode: "decimal", maxlength: "6", placeholder: "e.g. 3", autocomplete: "off" }), "credit");
 
+  var cMode = courseMode(course, sem.mode);
   var gradeCtl;
-  if (sem.mode === "marks") {
+  if (cMode === "marks") {
     var m = bind(h("input", { type: "text", inputmode: "decimal", maxlength: "7", placeholder: "Marks", autocomplete: "off", "aria-label": "Marks obtained" }), "marks");
     var o = bind(h("input", { type: "text", inputmode: "decimal", maxlength: "7", placeholder: "Total", autocomplete: "off", "aria-label": "Total marks" }), "outOf");
     gradeCtl = h("div", { class: "pair" }, m, h("span", { class: "slash", text: "/" }), o);
@@ -2188,11 +2198,21 @@ function buildRow(sem, course) {
     } });
   });
 
-  var row = h("div", { class: "course" },
+  function modeBtn(label, m) {
+    return h("button", { type: "button", text: label, "data-m": m, "aria-pressed": cMode === m ? "true" : "false", onclick: function () {
+      if (cMode === m) return;
+      course.mode = m; saveState(); renderRows();
+      var again = document.querySelector('.course[data-cid="' + course.id + '"] .seg button[data-m="' + m + '"]');
+      if (again) again.focus({ preventScroll: true });
+    } });
+  }
+  var modeSeg = h("div", { class: "seg seg-sm", role: "group", "aria-label": "Enter this result as" }, modeBtn("Grade", "letter"), modeBtn("Marks", "marks"));
+
+  var row = h("div", { class: "course", "data-cid": course.id },
     h("label", { class: "cell c-code" }, h("span", { class: "lbl", text: "Code" }), codeIn),
     h("label", { class: "cell c-name" }, h("span", { class: "lbl", text: "Course name" }), nameIn),
     h("label", { class: "cell c-credit" }, h("span", { class: "lbl", text: "Credit" }), creditIn),
-    h("div", { class: "cell c-grade" }, h("span", { class: "lbl", text: sem.mode === "marks" ? "Marks / Total" : "Grade" }), gradeCtl),
+    h("div", { class: "cell c-grade" }, modeSeg, gradeCtl),
     h("div", { class: "cell c-result" }, h("span", { class: "lbl", text: "Result" }), h("div", { class: "res" }, gradeEl, subEl), msgEl),
     del);
   rowRefs.set(course.id, { row: row, gradeEl: gradeEl, subEl: subEl, msgEl: msgEl });
@@ -2239,7 +2259,7 @@ function updateResults() {
   var calc = calcSemester(sem);
   calc.rows.forEach(function (r) {
     var ref = rowRefs.get(r.course.id);
-    if (ref) paintRow(ref, r.result, sem.mode);
+    if (ref) paintRow(ref, r.result, courseMode(r.course, sem.mode));
   });
 
   var gpaText = calc.gpa === null ? "—" : fmt2(calc.gpa);
