@@ -2422,10 +2422,13 @@ function renderCalculator() {
     sem.dept = deptSel.value;
     fillFromList(sem, prev);
   });
-
-  var semSel = h("select", null,
+var semSel = h("select", null,
     h("option", { value: "", text: "Select semester" }),
-    SEMESTER_NUMBERS.map(function (n) { return h("option", { value: String(n), text: "Semester " + n }); }));
+    SEMESTER_NUMBERS.map(function (n) {
+      var year = Math.ceil(n / 2);
+      var term = (n % 2 === 1) ? 1 : 2;
+      return h("option", { value: String(n), text: "Semester " + n + " (" + year + "-" + term + ")" });
+    }));
   semSel.value = sem.semNo;
   semSel.addEventListener("change", function () {
     var prev = { dept: sem.dept, semNo: sem.semNo, name: sem.name };
