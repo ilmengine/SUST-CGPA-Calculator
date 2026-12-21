@@ -2,7 +2,7 @@
 
 A free, unofficial GPA and CGPA calculator for students of Shahjalal University of Science and Technology (SUST), Sylhet.
 
-**Live site:** https://sust-cgpa-calc.pages.dev/
+**Live site:** https://sust-cgpa-calc.sustian.workers.dev/
 
 > **Independent student project. Not made by, or connected with, SUST.**
 > Results are estimates only. Your official result is what SUST publishes. Always check your own grade card.
