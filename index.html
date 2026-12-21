@@ -2424,12 +2424,14 @@ function renderCalculator() {
   });
 var semSel = h("select", null,
     h("option", { value: "", text: "Select semester" }),
-    SEMESTER_NUMBERS.map(function (n)  {
+    SEMESTER_NUMBERS.map(function (n) {
       var label = "Semester " + n;
-      if (n <= 8){
-      var year = Math.ceil(n / 2);
-      var term = (n % 2 === 1) ? 1 : 2;
-      return h("option", { value: String(n), text: "Semester " + n + " (" + year + "-" + term + ")" });
+      if (n <= 8) {
+        var year = Math.ceil(n / 2);
+        var term = (n % 2 === 1) ? 1 : 2;
+        label += " (" + year + "-" + term + ")";
+      }
+      return h("option", { value: String(n), text: label });
     }));
   semSel.value = sem.semNo;
   semSel.addEventListener("change", function () {
