@@ -567,7 +567,8 @@ const DEPARTMENTS = [
   { code: "MEE", name: "Mechanical Engineering" },
   { code: "PHY", name: "Physics" },
   { code: "POL", name: "Political Studies" },
-  { code: "STA", name: "Statistics" }
+  { code: "STA", name: "Statistics" },
+  { code: "SWE", name: "Software Engineering" }
 ];
 
 // Semester numbers in the dropdown. Architecture has 10 semesters, so the list goes to 10.
@@ -1954,6 +1955,90 @@ const COURSE_DATA = {
       { code: "STA 0542 4258", name: "Research Project", credit: 3 },
       { code: "STA 0542 4250", name: "Presentation & Viva-voce", credit: 1 }
     ]
+  },
+  // SWE (2025-2026)
+  "SWE": {
+    "1": [
+      { code: "SWE 06131121", name: "Structured Programming Language", credit: 3 },
+      { code: "SWE 06131122", name: "Structured Programming Language Lab", credit: 1.5 },
+      { code: "SWE 05411123", name: "Discrete Mathematics", credit: 3 },
+      { code: "EEE 07131101W", name: "Basic Electrical and Electronic Circuits", credit: 3 },
+      { code: "EEE 07131102W", name: "Basic Electrical and Electronic Circuits Lab", credit: 1.5 },
+      { code: "MAT 05411105W", name: "Coordinate Geometry and Calculus", credit: 3 },
+      { code: "ENG 02311101W", name: "Effective Communication in English", credit: 2 },
+      { code: "ENG 02311102W", name: "English Language Lab 1", credit: 1 }
+    ],
+    "2": [
+      { code: "SWE 06131225", name: "Introduction to Software Engineering", credit: 3 },
+      { code: "SWE 06131227", name: "Data Structure", credit: 3 },
+      { code: "SWE 06131228", name: "Data Structure Lab", credit: 2 },
+      { code: "PHY 05331203W", name: "Mechanics, Wave, Heat & Thermodynamics", credit: 3 },
+      { code: "MAT 05411207W", name: "Linear and Abstract Algebra", credit: 3 },
+      { code: "STA 05421201W", name: "Basic Statistics", credit: 3 },
+      { code: "SOC 03141203W", name: "Sociology for Engineers", credit: 3 },
+      { code: "SWE 06101250", name: "Project Work-I", credit: 2 }
+    ],
+    "3": [
+      { code: "SWE 06132122", name: "Introduction to Competitive Programming", credit: 2 },
+      { code: "SWE 06132123", name: "Object Oriented Programming", credit: 3 },
+      { code: "SWE 06132124", name: "Object Oriented Programming Language Lab", credit: 2 },
+      { code: "SWE 06132125", name: "Software Requirement Engineering", credit: 2 },
+      { code: "SWE 06132126", name: "Software Requirement Engineering Lab", credit: 1.5 },
+      { code: "CSE 06132119W", name: "Computer Architecture", credit: 3 },
+      { code: "BUS 04112101W", name: "Cost and Management Accounting", credit: 3 },
+      { code: "ECO 03112105W", name: "Principles of Economics", credit: 3 },
+      { code: "STA 05422101W", name: "Probability and Probability Distributions", credit: 3 }
+    ],
+    "4": [
+      { code: "SWE 06132227", name: "Theory of Computation", credit: 2 },
+      { code: "SWE 06132229", name: "Algorithm Design & Analysis", credit: 3 },
+      { code: "SWE 06132230", name: "Algorithm Design & Analysis Lab", credit: 1.5 },
+      { code: "SWE 05412231", name: "Numerical Analysis", credit: 2 },
+      { code: "SWE 05412232", name: "Numerical Analysis Lab", credit: 1.5 },
+      { code: "SWE 06132233", name: "Operating Systems and System Programming", credit: 3 },
+      { code: "SWE 06132234", name: "Operating Systems and System Programming Lab", credit: 1.5 },
+      { code: "SWE 06132235", name: "Introduction to Data Science", credit: 2 },
+      { code: "SWE 06132236", name: "Introduction to Data Science Lab", credit: 1.5 },
+      { code: "SWE 06882237", name: "Management Information System", credit: 2 },
+      { code: "SWE 06102250", name: "Project Work-II", credit: 2 }
+    ],
+    "5": [
+      { code: "SWE 06133121", name: "Software Architecture and Design Patterns", credit: 3 },
+      { code: "SWE 06133122", name: "Software Architecture and Design Patterns Lab", credit: 1.5 },
+      { code: "SWE 06193123", name: "Artificial Intelligence", credit: 3 },
+      { code: "SWE 06193124", name: "Artificial Intelligence Lab", credit: 1.5 },
+      { code: "SWE 06123127", name: "Database Management System", credit: 3 },
+      { code: "SWE 06123128", name: "Database Management System Lab", credit: 2 },
+      { code: "SWE 06123130", name: "Web Technologies", credit: 2 },
+      { code: "CSE 06123113W", name: "Computer Networking", credit: 3 },
+      { code: "CSE 06123114W", name: "Computer Networking Lab", credit: 1.5 }
+    ],
+    "6": [
+      { code: "SWE 06133231", name: "Software Usability and Metrics", credit: 2 },
+      { code: "SWE 06133233", name: "Software Verification and Validation", credit: 2 },
+      { code: "SWE 06133234", name: "Software Verification and Validation Lab", credit: 1.5 },
+      { code: "SWE 06113242", name: "Technical Writing and Presentation", credit: 2 },
+      { code: "SWE 06193243", name: "Machine Learning", credit: 3 },
+      { code: "SWE 06193244", name: "Machine Learning Lab", credit: 1.5 },
+      { code: "BUS 04143201W", name: "Entrepreneurship Development", credit: 2 },
+      { code: "SWE 04883235", name: "Ethics and Cyber Law", credit: 2 },
+      { code: "SWE 06103250", name: "Project Work-III", credit: 2 }
+    ],
+    "7": [
+      { code: "SWE 06134125", name: "Software Project Management", credit: 2 },
+      { code: "SWE 06134126", name: "Software Project Management Lab", credit: 1 },
+      { code: "SWE 06124129", name: "Information and Network Security", credit: 2 },
+      { code: "SWE 06124130", name: "Information and Network Security Lab", credit: 1.5 },
+      { code: "SWE 06123225", name: "Distributed System", credit: 2 },
+      { code: "SWE 06123226", name: "Distributed System Lab", credit: 1.5 },
+      { code: "", name: "Option (choose from the optional course list)", credit: 3 },
+      { code: "", name: "Option Lab", credit: 1.5 },
+      { code: "SWE 06104150", name: "Thesis/Project", credit: 4 }
+    ],
+    "8": [
+      { code: "SWE 06134220", name: "Internship", credit: 18 },
+      { code: "SWE 06104260", name: "Comprehensive Viva Voce", credit: 1 }
+    ]
   }
 };
 
@@ -1979,7 +2064,8 @@ const COURSE_SOURCE = {
   "MEE": "Source: official MEE curriculum, session 2024-2025, on sust.edu. Your session may have a different list, so check it against your own syllabus. Elective or optional courses are not included, so add them by hand.",
   "PHY": "Source: official PHY curriculum, session 2025-2026. Your session may have a different list, so check it against your own syllabus. Optional courses are not included, so add them by hand.",
   "POL": "Source: official POL curriculum, session 2023-2024, on sust.edu. Your session may have a different list, so check it against your own syllabus.",
-  "STA": "Source: official STA curriculum, session 2025-2026, on sust.edu. Your session may have a different list, so check it against your own syllabus. Elective or optional courses are not included, so add them by hand."
+  "STA": "Source: official STA curriculum, session 2025-2026, on sust.edu. Your session may have a different list, so check it against your own syllabus. Elective or optional courses are not included, so add them by hand.",
+  "SWE": "Source: official SWE curriculum, session 2025-2026, read from a scanned copy. Your session may have a different list, so check it against your own syllabus."
 };
 
 /* ==========================================================
