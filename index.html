@@ -230,6 +230,10 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brand); }
 .gpa-label { font-size: .95rem; font-weight: 600; color: var(--muted); }
 .gpa-value { font-size: 3.4rem; font-weight: 700; color: var(--brand-dark); line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .gpa-note { font-size: .82rem; color: var(--muted); margin: 2px 0 0; }
+/* Semester GPA: highlighted focal box (#summary outranks the dark-theme .gpa-value colour) */
+#summary .gpa-main { align-self: stretch; justify-content: center; align-items: center; text-align: center; background: var(--brand-dark); border-radius: var(--r-sm); padding: var(--sp-4) var(--sp-5); min-width: 12rem; }
+#summary .gpa-label, #summary .gpa-note { color: #D3EEEA; }
+#summary .gpa-value { color: #fff; font-size: 4.5rem; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin: 0; align-self: end; }
 .stats div { background: var(--surface-2); border-radius: var(--r-sm); padding: 8px 12px; min-width: 0; }
 .stats dt { font-size: .75rem; font-weight: 600; color: var(--muted); }
@@ -247,6 +251,9 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brand); }
 .warnings li { margin-bottom: 4px; }
 details.breakdown { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 6px var(--sp-4); margin: var(--sp-3) 0; }
 details.breakdown summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+#calc-root details.breakdown summary, #cgpa-root details.breakdown summary { justify-content: space-between; gap: var(--sp-3); }
+#calc-root details.breakdown summary .ic, #cgpa-root details.breakdown summary .ic { color: var(--muted); }
+#calc-root details.breakdown[open] summary .ic, #cgpa-root details.breakdown[open] summary .ic { transform: rotate(180deg); }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 8px 0; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -387,8 +394,8 @@ footer { margin: var(--sp-5) 0 calc(var(--nav-h) + var(--sp-6) + env(safe-area-i
     <div class="notice slim" role="note">
       <span class="ic-slot" data-icon="info" aria-hidden="true"></span>
       <p>
-        <strong>Independent, unofficial estimate.</strong>
-        Not made by or connected with SUST. Only what SUST publishes is official.
+        <strong>Unofficial estimate not affiliated with SUST.</strong>
+        Refer to official university publications for verified results.
         <a href="#rules">Rules &amp; Method</a>
       </p>
     </div>
@@ -425,7 +432,7 @@ footer { margin: var(--sp-5) 0 calc(var(--nav-h) + var(--sp-6) + env(safe-area-i
 
     <h3>Features</h3>
     <ul>
-      <li>Ready-made course lists for 17 departments.</li>
+      <li>Ready-made course lists for 18 departments.</li>
       <li>Grade or Marks for each course, mixed freely.</li>
       <li>Credit-weighted CGPA, not an average of GPAs.</li>
       <li>Dark mode.</li>
@@ -465,7 +472,7 @@ footer { margin: var(--sp-5) 0 calc(var(--nav-h) + var(--sp-6) + env(safe-area-i
       <li><strong>Rounding of marks.</strong> The ordinance rounds course marks up before the letter grade is given. This site does not round for you, so type the rounded mark from your result sheet.</li>
       <li><strong>Rounding of GPA and CGPA.</strong> They are shown rounded to 2 decimals for display, and the breakdown shows 4 decimals. Only at graduation does the ordinance round a final CGPA up; the CGPA page shows that value separately.</li>
       <li><strong>Semester numbering.</strong> The Semester 1 to 10 list is a convenience and may not match every department (Architecture has 10 semesters).</li>
-      <li><strong>Ready-made course lists.</strong> Added for 17 departments (ANT, ARC, BBA, BMB, CEE, CEP, CHE, CSE, ECO, EEE, ENG, GEE, IPE, MEE, PHY, POL, STA), copied from official curriculum documents on sust.edu. The session is different for each department, some semesters are missing, and elective or optional courses are not included. Check the list against your own syllabus. Everything else you add by hand.</li>
+      <li><strong>Ready-made course lists.</strong> Added for 18 departments (ANT, ARC, BBA, BMB, CEE, CEP, CHE, CSE, ECO, EEE, ENG, GEE, IPE, MEE, PHY, POL, STA, SWE), copied from official curriculum documents on sust.edu. The session is different for each department, some semesters are missing, and elective or optional courses are not included. Check the list against your own syllabus. Everything else you add by hand.</li>
     </ul>
 
     <h3>Your data</h3>
@@ -2373,6 +2380,7 @@ var ICONS = {
   book: ["M4 19.5V5a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2.5z", "M6 21h13"],
   archive: ["M3 5h18v4H3z", "M5 9v10h14V9", "M10 13h4"],
   plus: ["M12 5v14", "M5 12h14"],
+  down: ["M6 9l6 6 6-6"],
   trash: ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13"],
   check: ["M5 12l5 5L20 7"],
   alert: ["M12 3l10 18H2z", "M12 10v5", "M12 18h.01"],
@@ -2478,8 +2486,12 @@ function loadCourses(sem, list) {
 var barUi = { summaryVisible: false, io: null };
 function syncBar() {
   var bar = $("#gpa-bar");
-  if (bar) bar.hidden = !(ui.tab === "calculator" && !barUi.summaryVisible);
+  var first = $("#rows > .course");
+  var passed = !!first && first.getBoundingClientRect().bottom <= 0;   // only after the first course row has scrolled off the top
+  if (bar) bar.hidden = !(ui.tab === "calculator" && passed && !barUi.summaryVisible);
 }
+window.addEventListener("scroll", syncBar, { passive: true });
+window.addEventListener("resize", syncBar);
 function watchSummary() {
   if (barUi.io) { barUi.io.disconnect(); barUi.io = null; }
   var s = $("#summary");
@@ -2549,7 +2561,7 @@ function renderCalculator() {
     saveState();
   });
 
-  var addSem = h("button", { type: "button", class: "chip-sem add", "aria-label": "Add a new semester" }, "+ New");
+  var addSem = h("button", { type: "button", class: "chip-sem add", "aria-label": "Add semester" }, "+ Add semester");
   picker.append(addSem);
   addSem.addEventListener("click", function () {
     if (state.semesters.length >= MAX_SEMESTERS) { toast("You can keep up to " + MAX_SEMESTERS + " semesters.", { warn: true }); return; }
@@ -2658,10 +2670,10 @@ var semSel = h("select", null,
 
   var addBtns = h("div", { class: "btn-row" },
     h("button", { type: "button", class: "btn", id: "btn-add", onclick: function () { addCourses(1); } }, icon("plus"), "Add course"),
-    h("button", { type: "button", class: "btn ghost", onclick: function () { addCourses(5); } }, icon("plus"), "Add 5 rows"));
+    h("button", { type: "button", class: "btn ghost", onclick: function () { addCourses(5); } }, icon("plus"), "Add 5 courses"));
 
   var details = h("details", { class: "breakdown" },
-    h("summary", { text: "Show calculation breakdown" }),
+    h("summary", null, h("span", { text: "Show calculation breakdown" }), icon("down")),
     h("div", { id: "breakdown-body" }));
   details.open = ui.calcOpen;
   details.addEventListener("toggle", function () { ui.calcOpen = details.open; });
@@ -2671,7 +2683,7 @@ var semSel = h("select", null,
     h("div", { class: "card" },
       h("div", { class: "chips-wrap" }, picker),
       h("details", { class: "opts" },
-        h("summary", { text: "Rename or delete" }),
+        h("summary", { text: "Manage semester" }),
         h("div", { class: "toolbar", style: "margin-top:0" }, field("Rename this semester", nameIn, "grow")),
         h("div", { class: "btn-row", style: "margin-bottom:0" }, delSem))),
     h("div", { class: "card" },
@@ -2719,7 +2731,7 @@ function renderRows() {
     box.append(h("p", { class: "empty", text: sem.courses.length ? "No course matches your search." : "No courses yet. Press \"Add course\"." }));
   }
   $("#row-count").textContent = q ? "Showing " + shown + " of " + sem.courses.length + " course rows"
-                                  : sem.courses.length + " course row(s). Blank rows are ignored.";
+                                  : sem.courses.length + (sem.courses.length === 1 ? " course" : " courses") + " added. Blank rows are ignored.";
   updateResults();
 }
 
@@ -2974,7 +2986,7 @@ function updateCgpaResult() {
     h("thead", null, h("tr", null, ["Semester", "Credits", "GPA", ""].map(function (t) { return h("th", { text: t }); }))),
     h("tbody", null, rows))));
 
-  var det = h("details", { class: "breakdown" }, h("summary", { text: "Show CGPA calculation" }));
+  var det = h("details", { class: "breakdown" }, h("summary", null, h("span", { text: "Show CGPA calculation" }), icon("down")));
   det.open = ui.cgpaOpen;
   det.addEventListener("toggle", function () { ui.cgpaOpen = det.open; });
   if (res.credits > 0) {
