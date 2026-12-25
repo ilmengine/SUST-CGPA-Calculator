@@ -274,8 +274,8 @@ tfoot td { font-weight: 700; border-bottom: 0; }
 .doc table { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 
 /* ---------- floating pieces: result bar, toasts, dialog ---------- */
-.gpa-bar { position: fixed; z-index: 25; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: var(--brand-dark); color: #fff;
-  display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: 10px var(--sp-4); box-shadow: var(--sh-2); }
+.gpa-bar { position: fixed; z-index: 25; left: 12px; right: 12px; border-radius: 999px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); background: var(--brand-dark); color: #fff;
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: 10px var(--sp-5); box-shadow: var(--sh-2); }
 .gpa-bar .gb-val { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .gpa-bar .gb-lbl { font-size: .85rem; color: #D3EEEA; }
 @media (min-width: 760px) {
@@ -495,6 +495,8 @@ footer { margin: var(--sp-5) 0 calc(var(--nav-h) + var(--sp-6) + env(safe-area-i
       <h3>Step 1 · Export</h3>
       <p>Downloads one small file with all your semesters and courses.</p>
       <button type="button" class="btn" id="btn-export"><span class="ic-slot" data-icon="download" aria-hidden="true"></span>Download backup file</button>
+      <p style="margin-top:16px">Want to read your grades in Excel or Google Sheets? Download a CSV. It cannot be imported back, so keep the backup file too.</p>
+      <button type="button" class="btn ghost" id="btn-csv">Download CSV (spreadsheet)</button>
     </div>
 
     <div class="card">
@@ -518,7 +520,7 @@ footer { margin: var(--sp-5) 0 calc(var(--nav-h) + var(--sp-6) + env(safe-area-i
     <p id="save-state" class="save-state">Saved in this browser</p>
     SUST CGPA Calculator v1 (beta) · An independent student project · Not affiliated with SUST ·
     Estimates only: always check your official grade card.
-    <span class="about">Free, no login, your data stays on your device. Made by a CEPian.</span>
+    <span class="about">Free, no login, your data stays on your device. <a href="https://github.com/ilmengine" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">Made by a CEPian</a>.</span>
   </footer>
 </div>
 
@@ -2862,6 +2864,26 @@ function announceGpa(calc, gpaText) {
   }, 900);
 }
 
+// Count-up: rolls a GPA from the last value shown to the new one, and always ends on the exact text.
+var countState = {};
+function countUp(key, els, value, text) {
+  var st = countState[key] || (countState[key] = { now: null, frame: 0 });
+  cancelAnimationFrame(st.frame);
+  function show(t) { els.forEach(function (el) { if (el) el.textContent = t; }); }
+  var from = st.now, to = value === null ? null : round2(value);
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm || from === null || to === null || from === to) { st.now = to; show(text); return; }
+  var start = null;
+  show(fmt2(from));
+  st.frame = requestAnimationFrame(function step(time) {
+    if (start === null) start = time;
+    var p = Math.min((time - start) / 400, 1);
+    st.now = from + (to - from) * (1 - Math.pow(1 - p, 3));
+    if (p < 1) { show(st.now.toFixed(2)); st.frame = requestAnimationFrame(step); }
+    else { st.now = to; show(text); }
+  });
+}
+
 function updateResults() {
   var sem = currentSem();
   if (!$("#summary")) return;
@@ -2872,7 +2894,6 @@ function updateResults() {
   });
 
   var gpaText = calc.gpa === null ? "—" : fmt2(calc.gpa);
-  var gb = $("#gb-val"); if (gb) gb.textContent = gpaText;
   announceGpa(calc, gpaText);
 
   var box = $("#summary");
@@ -2887,6 +2908,7 @@ function updateResults() {
       stat("Courses counted", calc.counted + " of " + calc.filled),
       stat("Total points", fmt2(calc.points)),
       calc.failed ? stat("F courses (not counted)", String(calc.failed)) : null));
+  countUp("sem-" + sem.id, [box.querySelector(".gpa-value"), $("#gb-val")], calc.gpa, gpaText);
   var warns = warningsFor(calc, findDuplicateCodes(state.semesters));
   if (warns.length) box.append(warnBox(warns));
   box.append(h("p", { class: "muted small", text: "Shown rounded to 2 decimals for display. This is an unofficial estimate." }));
@@ -2964,6 +2986,8 @@ function updateCgpaResult() {
       stat("Total points", fmt2(res.points))),
     res.cgpa !== null ? h("p", { class: "small grad-note", text: "At graduation the ordinance rounds a final CGPA up: if the 3rd decimal is not zero, the 2nd decimal goes up by one. Your current value would become " + fmt2(graduationRound(res.cgpa)) + ". Before graduation, use the number above." }) : null,
     res.prev.error ? h("p", { class: "small err", text: res.prev.error }) : null));
+
+  countUp("cgpa", [box.querySelector(".gpa-value")], res.cgpa, res.cgpa === null ? "—" : fmt2(res.cgpa));
 
   var warns = [];
   if (res.problems > 0) warns.push(res.problems + " course row(s) across your semesters are incomplete or have a problem. They are NOT counted.");
@@ -3052,6 +3076,34 @@ function setupBackup() {
     backupMsg("Backup file downloaded. Keep it somewhere safe.", false);
   });
 
+  $("#btn-csv").addEventListener("click", function () {
+    var res = calcCgpa(state.semesters, state.previous);
+    var lines = [["Semester", "Course code", "Course title", "Credit", "Grade", "Grade point", "Semester GPA", "Note"]];
+    res.per.forEach(function (p) {
+      var gpa = p.calc.gpa === null ? "" : fmt2(p.calc.gpa);
+      p.calc.rows.forEach(function (r) {
+        var c = r.course, x = r.result, ok = x.status === "ok";
+        if (x.status === "empty") return;
+        lines.push([p.sem.name, c.code, c.name, c.credit, ok ? x.letter : "", ok ? x.gp.toFixed(2) : "", gpa,
+          ok ? (x.letter === "F" ? "F is not counted" : "") : x.message]);
+      });
+    });
+    if (res.prev.used) lines.push(["Previous semesters", "", "", res.prev.credits, "", "", "", "Previous CGPA " + res.prev.cgpa]);
+    lines.push(["CGPA (unofficial)", "", "", fmtCredit(res.credits), "", res.cgpa === null ? "" : fmt2(res.cgpa), "", res.estimate ? "Estimate" : ""]);
+    var csv = lines.map(function (row) {
+      return row.map(function (v) {
+        var t = String(v === null || v === undefined ? "" : v);
+        if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;   // stops a spreadsheet from running typed text as a formula
+        return '"' + t.replace(/"/g, '""') + '"';
+      }).join(",");
+    }).join("\r\n");
+    var url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    var a = h("a", { href: url, download: "sust-grades-" + dateStamp() + ".csv" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    backupMsg("CSV downloaded. To restore your data later, use the backup file instead.", false);
+  });
+
   $("#file-import").addEventListener("change", function (ev) {
     var input = ev.target;
     var file = input.files && input.files[0];
@@ -3109,7 +3161,11 @@ function showTab(name, moveFocus) {
   else if (name === "cgpa") renderCgpa();
   document.title = TAB_TITLES[name] + " – SUST CGPA Calculator";
   syncBar();
-  try { window.history.replaceState(null, "", "#" + name); } catch (e) { /* ignore */ }
+  /* A new tab adds a history step, so the phone's Back button returns to the last tab. The first load does not. */
+  try {
+    if (window.location.hash !== "#" + name) window.history[ui.started ? "pushState" : "replaceState"](null, "", "#" + name);
+  } catch (e) { /* ignore */ }
+  ui.started = true;
   try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   if (moveFocus) {
     var head = document.querySelector("#tab-" + name + " h2");
